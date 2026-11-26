@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { WHATSAPP_NUMBER } from "@/lib/site";
 import { MessageCircle } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 
-const WHATSAPP_NUMBER = "5532999036855";
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   "Olá! Gostaria de um orçamento de viagem com a Matheus Tur.",
 )}`;

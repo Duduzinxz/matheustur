@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useFrota, useRecarregarFrota } from "@/hooks/use-frota";
 import { QuickActions } from "@/components/frota/QuickActions";
+import { abrirComprovante } from "@/lib/comprovantes";
 import {
   Section,
   Td,
@@ -350,14 +351,17 @@ function HistoricoPage() {
                       <Td>{d.km ? fmtKm(d.km) : "—"}</Td>
                       <Td>
                         {d.comprovante_url ? (
-                          <a
-                            href={d.comprovante_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            onClick={() =>
+                              abrirComprovante(d.comprovante_url!).catch(() =>
+                                toast.error("Não foi possível abrir o comprovante."),
+                              )
+                            }
                             className="text-tur-green hover:underline"
                           >
                             abrir
-                          </a>
+                          </button>
                         ) : (
                           "—"
                         )}

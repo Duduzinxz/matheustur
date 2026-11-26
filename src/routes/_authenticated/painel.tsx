@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +36,8 @@ type Solicitacao = {
   destino_uf: string;
   data_viagem: string | null;
   horario: string | null;
+  data_volta: string | null;
+  horario_volta: string | null;
   passageiros: number | null;
   km_total: number;
   status: string;
@@ -46,6 +48,14 @@ function formatDate(value: string | null) {
   if (!value) return "A combinar";
   const [y, m, d] = value.split("-");
   return `${d}/${m}/${y}`;
+}
+
+/** Minúsculas e sem acento, para a busca achar "uba" em "Ubá". */
+function normaliza(texto: string) {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
 }
 
 const STATUS_OPTIONS = [
@@ -65,6 +75,8 @@ const STATUS_CLASS: Record<string, string> = {
 function PainelPage() {
   const navigate = useNavigate();
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<string>("todos");
+  const [busca, setBusca] = useState("");
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["solicitacoes"],
     queryFn: async () => {
@@ -101,6 +113,23 @@ function PainelPage() {
       supabase.removeChannel(channel);
     };
   }, []);
+
+  const contagem = useMemo(() => {
+    const c: Record<string, number> = { todos: data?.length ?? 0 };
+    for (const s of data ?? []) c[s.status] = (c[s.status] ?? 0) + 1;
+    return c;
+  }, [data]);
+
+  const visiveis = useMemo(() => {
+    const termo = normaliza(busca.trim());
+    return (data ?? []).filter((s) => {
+      if (filtro !== "todos" && s.status !== filtro) return false;
+      if (!termo) return true;
+      return normaliza(
+        `${s.origem_cidade} ${s.origem_uf} ${s.destino_cidade} ${s.destino_uf}`,
+      ).includes(termo);
+    });
+  }, [data, filtro, busca]);
 
   async function mudarStatus(id: string, status: string) {
     const { error } = await supabase
@@ -188,15 +217,56 @@ function PainelPage() {
       )}
 
       {data && data.length > 0 && (
-        <div className="mt-8 overflow-x-auto rounded-xl border border-border bg-card">
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filtrar por situação"
+          >
+            {[{ value: "todos", label: "Todas" }, ...STATUS_OPTIONS].map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                onClick={() => setFiltro(o.value)}
+                aria-pressed={filtro === o.value}
+                className={`rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition-colors ${
+                  filtro === o.value
+                    ? "border-tur-green bg-tur-green text-tur-green-foreground"
+                    : "border-border text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {o.label}{" "}
+                <span className="opacity-70">({contagem[o.value] ?? 0})</span>
+              </button>
+            ))}
+          </div>
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar cidade ou estado..."
+            aria-label="Buscar solicitação por cidade ou estado"
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus:border-tur-green sm:w-64"
+          />
+        </div>
+      )}
+
+      {data && data.length > 0 && visiveis.length === 0 && (
+        <p className="mt-6 rounded-lg border border-border bg-card p-6 text-muted-foreground">
+          Nenhuma solicitação com esse filtro.
+        </p>
+      )}
+
+      {visiveis.length > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
           <table className="w-full min-w-[46rem] text-left text-sm">
             <thead className="border-b border-border text-xs uppercase tracking-widest text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Recebido</th>
                 <th className="px-4 py-3">Origem</th>
                 <th className="px-4 py-3">Destino</th>
-                <th className="px-4 py-3">Data</th>
-                <th className="px-4 py-3">Horário</th>
+                <th className="px-4 py-3">Ida</th>
+                <th className="px-4 py-3">Volta</th>
                 <th className="px-4 py-3">Passageiros</th>
                 <th className="px-4 py-3">Km total</th>
                 <th className="px-4 py-3">Situação</th>
@@ -204,7 +274,7 @@ function PainelPage() {
               </tr>
             </thead>
             <tbody>
-              {data.map((s) => {
+              {visiveis.map((s) => {
                 const oStyle = getStateStyle(s.origem_uf);
                 const dStyle = getStateStyle(s.destino_uf);
                 return (
@@ -239,8 +309,20 @@ function PainelPage() {
                         {s.destino_uf}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{formatDate(s.data_viagem)}</td>
-                    <td className="px-4 py-3">{s.horario || "A combinar"}</td>
+                    <td className="px-4 py-3">
+                      {formatDate(s.data_viagem)}
+                      <span className="block text-xs text-muted-foreground">
+                        {s.horario || "horário a combinar"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {s.data_volta ? formatDate(s.data_volta) : "—"}
+                      {s.data_volta && (
+                        <span className="block text-xs text-muted-foreground">
+                          {s.horario_volta || "horário a combinar"}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">{s.passageiros ?? "—"}</td>
                     <td className="px-4 py-3 font-bold text-tur-green">
                       ~{s.km_total} km

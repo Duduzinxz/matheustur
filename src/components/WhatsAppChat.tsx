@@ -1,7 +1,7 @@
 import { useState } from "react";
-import logoUrl from "@/assets/logo-matheus-tur.png";
+import { WHATSAPP_NUMBER } from "@/lib/site";
+import logoUrl from "@/assets/logo-matheus-tur.webp";
 
-const WHATSAPP_NUMBER = "5532999036855";
 
 const QUICK_QUESTIONS = [
   "Quero um orçamento para uma viagem",

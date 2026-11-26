@@ -1,4 +1,5 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { WHATSAPP_NUMBER } from "@/lib/site";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { CitySelect } from "@/components/CitySelect";
 import { GARAGE, getStateStyle, isUba, roadKm, type City } from "@/lib/cities";
@@ -26,7 +27,6 @@ export const Route = createFileRoute("/simulacao")({
   component: SimulacaoPage,
 });
 
-const WHATSAPP_NUMBER = "5532999036855";
 
 const RouteMap = lazy(() => import("@/components/RouteMap"));
 

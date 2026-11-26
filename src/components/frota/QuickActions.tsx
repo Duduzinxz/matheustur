@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRecarregarFrota } from "@/hooks/use-frota";
+import { COMPROVANTE_ACCEPT, enviarComprovante } from "@/lib/comprovantes";
 import {
   CATEGORIAS_DESPESA,
   COMBUSTIVEIS,
@@ -124,6 +125,7 @@ function FormLancamento({
   const [f, setF] = useState<Record<string, string>>({});
   const [confirmaKm, setConfirmaKm] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [arquivo, setArquivo] = useState<File | null>(null);
 
   const veiculo = veiculos.find((v) => v.id === veiculoId);
   const set = (k: string) => (e: { target: { value: string } }) =>
@@ -197,6 +199,19 @@ function FormLancamento({
           observacoes: f["observacoes"] || null,
         }));
       } else if (kind === "despesa") {
+        let comprovante = f["comprovante_url"] || null;
+        if (arquivo) {
+          try {
+            comprovante = await enviarComprovante(arquivo, veiculoId);
+          } catch (err) {
+            toast.error(
+              err instanceof Error && err.message.includes("10 MB")
+                ? err.message
+                : "Não foi possível enviar o comprovante.",
+            );
+            return;
+          }
+        }
         ({ error } = await supabase.from("despesas").insert({
           veiculo_id: veiculoId,
           data,
@@ -204,7 +219,7 @@ function FormLancamento({
           valor: Number(f["valor"] ?? 0),
           km: numOrNull(f["km"] ?? ""),
           descricao: f["descricao"] || null,
-          comprovante_url: f["comprovante_url"] || null,
+          comprovante_url: comprovante,
         }));
       } else {
         ({ error } = await supabase.from("servicos").insert({
@@ -456,14 +471,28 @@ function FormLancamento({
                 onChange={set("descricao")}
               />
             </Field>
-            <Field label="Link do comprovante" className="sm:col-span-2">
+            <Field
+              label="Comprovante (foto ou PDF, até 10 MB)"
+              className="sm:col-span-2"
+            >
               <input
-                className={inputCls}
-                value={f["comprovante_url"] ?? ""}
-                onChange={set("comprovante_url")}
-                placeholder="https://..."
+                type="file"
+                accept={COMPROVANTE_ACCEPT}
+                capture="environment"
+                className={`${inputCls} file:mr-3 file:rounded file:border-0 file:bg-tur-green file:px-3 file:py-1 file:text-xs file:font-bold file:uppercase file:text-tur-green-foreground`}
+                onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
               />
             </Field>
+            {!arquivo && (
+              <Field label="Ou link do comprovante" className="sm:col-span-2">
+                <input
+                  className={inputCls}
+                  value={f["comprovante_url"] ?? ""}
+                  onChange={set("comprovante_url")}
+                  placeholder="https://..."
+                />
+              </Field>
+            )}
           </>
         )}
 

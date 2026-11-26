@@ -1,10 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { WHATSAPP_NUMBER } from "@/lib/site";
 import { Menu, MessageCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import logoUrl from "@/assets/logo-matheus-tur.png";
+import logoUrl from "@/assets/logo-matheus-tur.webp";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-const WHATSAPP_NUMBER = "5532999036855";
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   "Olá! Vim pelo site e gostaria de mais informações sobre as viagens.",
 )}`;
@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { label: "Serviços", href: "/#servicos" },
   { label: "Destinos", href: "/#destinos" },
   { label: "Sobre nós", href: "/#sobre" },
+  { label: "Dúvidas", href: "/#duvidas" },
 ];
 
 /** Rola suavemente até uma seção da própria Home; em outras rotas, navega normalmente. */
